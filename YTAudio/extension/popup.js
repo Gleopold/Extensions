@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 let url = null;
+let tabId = null;
 let savedFile = null;
 
 function render(job) {
@@ -49,7 +50,7 @@ $('open').addEventListener('click', () => {
 });
 
 $('download').addEventListener('click', async () => {
-  render(await chrome.runtime.sendMessage({ type: 'download', url, format: $('format').value, quality: $('quality').value }));
+  render(await chrome.runtime.sendMessage({ type: 'download', url, tabId, format: $('format').value, quality: $('quality').value }));
 });
 
 // Retry using this tab's cookies, so the captcha or login already done in the browser counts.
@@ -68,7 +69,7 @@ $('cookies').addEventListener('click', async () => {
     return;
   }
   render(await chrome.runtime.sendMessage({
-    type: 'download', url, format: $('format').value, quality: $('quality').value, withCookies: true,
+    type: 'download', url, tabId, format: $('format').value, quality: $('quality').value, withCookies: true,
   }));
 });
 
@@ -106,6 +107,7 @@ $('qualityRow').hidden = !VIDEO.includes($('format').value);
     return;
   }
   url = tab.url;
+  tabId = tab.id;
   $('title').textContent = (tab.title || url).replace(/ - YouTube$/, '');
   render(await chrome.runtime.sendMessage({ type: 'get', url }));
 })();
