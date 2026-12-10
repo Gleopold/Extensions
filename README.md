@@ -29,4 +29,4 @@ Remembers Facebook and Instagram videos you've seen, so you can get back to them
 
 ## ShiftClickTabEnd (Shift-Click Tab to End)
 
-**Shift+click** a link to open it in a new tab at the end of the tab strip: the far right, or the bottom with vertical tabs. By default Chrome and Brave open a new window instead. The tab opens in the background. To switch to it right away, set `OPEN_IN_FOREGROUND = true` in `background.js`. Ctrl+click, middle-click and Ctrl+Shift+click work as before. Load `ShiftClickTabEnd` as an unpacked extension.
+**Shift+click** a link to open it in a new tab at the end of the tab strip: the far right, or the bottom with vertical tabs. By default Chrome and Brave open a new window instead. The new tab opens in front. To open it in the background instead, set `OPEN_IN_FOREGROUND = false` in `background.js`. Ctrl+click, middle-click and Ctrl+Shift+click work as before. Load `ShiftClickTabEnd` as an unpacked extension.

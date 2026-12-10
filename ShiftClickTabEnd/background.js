@@ -1,5 +1,5 @@
-// Set to true to switch to the new tab instead of opening it in the background.
-const OPEN_IN_FOREGROUND = false;
+// Set to false to open the new tab in the background instead of switching to it.
+const OPEN_IN_FOREGROUND = true;
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg?.type !== "openAtEnd" || !msg.url || !sender.tab) return;
