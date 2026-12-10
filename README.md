@@ -29,4 +29,10 @@ Remembers Facebook and Instagram videos you've seen, so you can get back to them
 
 ## ShiftClickTabEnd (Shift-Click Tab to End)
 
-**Shift+click** a link to open it in a new tab at the end of the tab strip: the far right, or the bottom with vertical tabs. By default Chrome and Brave open a new window instead. The new tab opens in front. To open it in the background instead, set `OPEN_IN_FOREGROUND = false` in `background.js`. Ctrl+click, middle-click and Ctrl+Shift+click work as before. Load `ShiftClickTabEnd` as an unpacked extension.
+Moves tabs to the end of the tab strip: the far right, or the bottom with vertical tabs.
+
+- **Shift+click a tab:** that tab moves to the end. Brave gives extensions no "tab clicked" event, so the extension watches for the selection a Shift+click makes (the tabs from the current one to the clicked one, with the clicked tab active) and moves the clicked tab. Selecting several tabs with Shift+click no longer works while this is on; Ctrl+click still does.
+- **Alt+Shift+End:** moves the current tab to the end. Change the keys in `brave://extensions/shortcuts`.
+- **Shift+click a link:** opens it in a new tab at the end instead of a new window (set `OPEN_IN_FOREGROUND = false` in `background.js` to open it in the background).
+
+Pinned tabs stay where they are. Load `ShiftClickTabEnd` as an unpacked extension.

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Shift-Click Tab to End",
-  "version": "1.1.0",
-  "description": "Shift+click a link to open it in a new tab at the end of the tab strip (bottom with vertical tabs) instead of a new window.",
+  "version": "1.2.0",
+  "description": "Shift+click a tab to move it to the end of the tab strip (bottom with vertical tabs); Shift+click a link to open it there.",
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     {
@@ -12,5 +12,11 @@
       "match_about_blank": true,
       "run_at": "document_start"
     }
-  ]
+  ],
+  "commands": {
+    "move-tab-to-end": {
+      "suggested_key": { "default": "Alt+Shift+End" },
+      "description": "Move the current tab to the end"
+    }
+  }
 }
