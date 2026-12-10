@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Shift-Click Tab to End",
+  "version": "1.0.0",
+  "description": "Shift+click a link to open it in a new tab at the end of the tab strip (bottom with vertical tabs) instead of a new window.",
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_start"
+    }
+  ]
+}

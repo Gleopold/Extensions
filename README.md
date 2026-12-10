@@ -26,3 +26,7 @@ Works in Chrome and Brave on Windows. Setup:
 ## ImprovedHistory
 
 Remembers Facebook and Instagram videos you've seen, so you can get back to them after scrolling away. Every video that starts playing (including autoplay while scrolling) is saved with its post/reel link, caption snippet and thumbnail; reel feeds are recorded as you swipe. The toolbar menu lists them newest first with search and a site filter. Stored locally in the browser (last 2,000 items).
+
+## ShiftClickTabEnd (Shift-Click Tab to End)
+
+**Shift+click** a link to open it in a new tab at the end of the tab strip: the far right, or the bottom with vertical tabs. By default Chrome and Brave open a new window instead. The tab opens in the background. To switch to it right away, set `OPEN_IN_FOREGROUND = true` in `background.js`. Ctrl+click, middle-click and Ctrl+Shift+click work as before. Load `ShiftClickTabEnd` as an unpacked extension.
