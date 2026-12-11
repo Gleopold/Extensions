@@ -31,8 +31,16 @@ Remembers Facebook and Instagram videos you've seen, so you can get back to them
 
 Moves tabs to the end of the tab strip: the far right, or the bottom with vertical tabs.
 
-- **Shift+click a tab:** that tab moves to the end, including the tab you are already on. Brave gives extensions no "tab clicked" event, so the extension combines two signals: the page tells it while Shift is held, and while a tab is pressed Brave briefly refuses tab moves (or, for another tab, selects several tabs). Plain clicks never move anything. Needs the current tab to be a normal web page; on `brave://` pages and the New Tab page the extension can't see the Shift key, so use Alt+Shift+End there. Selecting several tabs at once with Shift+click no longer works while this is on.
+- **Shift+click a tab:** that tab moves to the end, including the tab you are already on. Plain clicks never move anything.
 - **Alt+Shift+End:** moves the current tab to the end. Change the keys in `brave://extensions/shortcuts`.
 - **Shift+click a link:** opens it in a new tab at the end instead of a new window (set `OPEN_IN_FOREGROUND = false` in `background.js` to open it in the background).
 
-Pinned tabs stay where they are. Load `ShiftClickTabEnd` as an unpacked extension.
+Brave gives extensions no "tab clicked" event, so a small helper (`host/`, Python) tells the extension when the left mouse button goes down while Shift is held and the browser is in front. It only reads key states with `GetAsyncKeyState` (no input hooks, so no added input lag) and quits when the browser closes. The extension recognises a press on a tab because the browser refuses tab edits while a tab is held down, and on release moves the tab that is then active. Without the helper it falls back to guessing from the page's Shift key and the tab selection, which misses some clicks (Shift isn't seen on `brave://` pages or when the address bar has focus).
+
+Pinned tabs stay where they are. Selecting several tabs at once with Shift+click no longer works while this is on.
+
+Setup (Windows, Python 3 on `PATH`):
+
+1. Load `ShiftClickTabEnd` as an unpacked extension.
+2. Run `ShiftClickTabEnd/host/install.ps1` to register the helper. It works out the extension ID from the folder path; re-run it if you move the folder.
+3. Reload the extension.

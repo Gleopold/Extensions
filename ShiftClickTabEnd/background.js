@@ -1,5 +1,6 @@
 // 1. Shift+click a link: open it as a new tab at the end of the tab strip.
-// 2. Shift+click a tab: move that tab to the end of the tab strip.
+// 2. Shift+click a tab: move that tab to the end of the tab strip (best with
+//    the helper in host/, which sees the real Shift key and mouse button).
 // 3. Alt+Shift+End: move the current tab to the end.
 // "End" is the far right with horizontal tabs, the bottom with vertical tabs.
 
@@ -64,13 +65,72 @@ async function moveToEnd(tab) {
   await retry(() => chrome.tabs.move(tab.id, { index: -1 }));
 }
 
+// ---- With the helper (host/): it sees the real Shift key and mouse button. ----
+// It reports a left-button press while Shift is held and the browser is in
+// front, and the release. A press on a tab (not the page, toolbar, etc.) is
+// recognised because the browser refuses tab edits while a tab is held down.
+// On release, the tab that is then active is the one that was Shift+clicked,
+// whether it was already the current tab or not.
+let hostReady = false;
+
+function connectHost() {
+  let port;
+  try {
+    port = chrome.runtime.connectNative("shift_click_tab_end");
+  } catch {
+    return;
+  }
+  port.onMessage.addListener(onHostMessage);
+  port.onDisconnect.addListener(() => {
+    void chrome.runtime.lastError; // not installed, or it quit
+    const wasReady = hostReady;
+    hostReady = false;
+    if (wasReady) setTimeout(connectHost, 2000);
+  });
+}
+connectHost();
+
+let press = null;
+
+async function onHostMessage(m) {
+  if (m.ready) hostReady = true;
+  if (m.press) {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (!tab) return;
+    const p = (press = { windowId: tab.windowId, onTab: false, released: false });
+    p.checked = (async () => {
+      for (let start = Date.now(); !p.released && Date.now() - start < 400; await sleep(15)) {
+        const [a] = await chrome.tabs.query({ windowId: p.windowId, active: true });
+        try {
+          await chrome.tabs.move(a.id, { index: a.index });
+        } catch (e) {
+          if (isDragLock(e)) return (p.onTab = true);
+        }
+      }
+    })();
+  }
+  if (m.release && press) {
+    const p = press;
+    press = null;
+    p.released = true;
+    await p.checked;
+    if (!p.onTab) return;
+    const [a] = await chrome.tabs.query({ windowId: p.windowId, active: true });
+    if (!a || !(await mouseReleased(a))) return;
+    await sleep(250); // let Brave finish its own selection changes
+    const [clicked] = await chrome.tabs.query({ windowId: p.windowId, active: true });
+    await moveToEnd(clicked);
+  }
+}
+
+// ---- Without the helper: guess from what the page and tab strip report. ----
 // Brave/Chrome have no "tab clicked" event for extensions. Shift+click on a tab
 // selects several tabs and makes the clicked one active. A plain click in
 // Brave's vertical tabs can also select two tabs for a moment, so act only
 // while the page reports Shift held (see shiftMessage below).
 let busy = false;
 chrome.tabs.onHighlighted.addListener(async ({ windowId, tabIds }) => {
-  if (tabIds.length < 2 || busy || Date.now() >= shiftUntil) return;
+  if (hostReady || tabIds.length < 2 || busy || Date.now() >= shiftUntil) return;
   busy = true;
   try {
     const [clicked] = await chrome.tabs.query({ windowId, active: true });
@@ -88,6 +148,7 @@ let shiftUntil = 0; // Shift counts as held until then (heartbeat from content.j
 let watching = false;
 
 function shiftMessage(down, windowId) {
+  if (hostReady) return; // the helper reports Shift+clicks more reliably
   shiftUntil = down ? Date.now() + 1000 : 0;
   if (down && !watching) watchShift(windowId);
 }
