@@ -1,6 +1,7 @@
 // 1. Shift+click a link: open it as a new tab at the end of the tab strip.
 // 2. Shift+click a tab: move that tab to the end of the tab strip (best with
 //    the helper in host/, which sees the real Shift key and mouse button).
+//    Ctrl+Shift+click a tab in a tab group: move the whole group (helper only).
 // 3. Alt+Shift+End: move the current tab to the end.
 // "End" is the far right with horizontal tabs, the bottom with vertical tabs.
 
@@ -58,11 +59,18 @@ async function deselectOthers(tab) {
   }
 }
 
-async function moveToEnd(tab) {
+// Moves the tab to the end. A tab in a tab group leaves its group, unless
+// wholeGroup is set: then the whole group moves to the end instead.
+async function moveToEnd(tab, wholeGroup = false) {
   if (!tab) return;
   await deselectOthers(tab);
-  if (tab.pinned) return; // pinned tabs stay in the pinned area
-  await retry(() => chrome.tabs.move(tab.id, { index: -1 }));
+  const t = await chrome.tabs.get(tab.id);
+  if (t.pinned) return; // pinned tabs stay in the pinned area
+  if (t.groupId !== -1) {
+    if (wholeGroup) return retry(() => chrome.tabGroups.move(t.groupId, { index: -1 }));
+    await retry(() => chrome.tabs.ungroup(t.id));
+  }
+  await retry(() => chrome.tabs.move(t.id, { index: -1 }));
 }
 
 // ---- With the helper (host/): it sees the real Shift key and mouse button. ----
@@ -97,7 +105,7 @@ async function onHostMessage(m) {
   if (m.press) {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     if (!tab) return;
-    const p = (press = { windowId: tab.windowId, onTab: false, released: false });
+    const p = (press = { windowId: tab.windowId, onTab: false, released: false, ctrl: !!m.ctrl });
     p.checked = (async () => {
       for (let start = Date.now(); !p.released && Date.now() - start < 400; await sleep(15)) {
         const [a] = await chrome.tabs.query({ windowId: p.windowId, active: true });
@@ -119,7 +127,7 @@ async function onHostMessage(m) {
     if (!a || !(await mouseReleased(a))) return;
     await sleep(250); // let Brave finish its own selection changes
     const [clicked] = await chrome.tabs.query({ windowId: p.windowId, active: true });
-    await moveToEnd(clicked);
+    await moveToEnd(clicked, p.ctrl); // Ctrl+Shift+click: the whole tab group
   }
 }
 

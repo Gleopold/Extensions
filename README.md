@@ -32,6 +32,7 @@ Remembers Facebook and Instagram videos you've seen, so you can get back to them
 Moves tabs to the end of the tab strip: the far right, or the bottom with vertical tabs.
 
 - **Shift+click a tab:** that tab moves to the end, including the tab you are already on. Plain clicks never move anything.
+- **Tab groups:** Shift+click a tab in a group moves only that tab (it leaves the group). **Ctrl+Shift+click** a tab in a group moves the whole group to the end.
 - **Alt+Shift+End:** moves the current tab to the end. Change the keys in `brave://extensions/shortcuts`.
 - **Shift+click a link:** opens it in a new tab at the end instead of a new window (set `OPEN_IN_FOREGROUND = false` in `background.js` to open it in the background).
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Shift-Click Tab to End",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Shift+click a tab to move it to the end of the tab strip (bottom with vertical tabs); Shift+click a link to open it there.",
   "background": {
     "service_worker": "background.js"
@@ -28,6 +28,7 @@
     }
   },
   "permissions": [
-    "nativeMessaging"
+    "nativeMessaging",
+    "tabGroups"
   ]
 }

@@ -1,7 +1,7 @@
 """Native messaging host for Shift-Click Tab to End.
 
 Tells the extension when the left mouse button goes down while Shift is held
-and Brave/Chrome is the foreground window ({"press": true}), and when that
+and Brave/Chrome is the foreground window ({"press": true, "ctrl": bool}), and when that
 button is released again ({"release": true}). It only polls key states with
 GetAsyncKeyState (no input hooks), so it cannot add input lag anywhere.
 Exits when the browser closes the connection.
@@ -72,8 +72,8 @@ def main():
         button = VK_RBUTTON if user32.GetSystemMetrics(SM_SWAPBUTTON) else VK_LBUTTON
         now_down = down(button)
         if now_down and not was_down:
-            if down(VK_SHIFT) and not down(VK_CONTROL) and not down(VK_MENU) and foreground_exe() in BROWSERS:
-                send({'press': True})
+            if down(VK_SHIFT) and not down(VK_MENU) and foreground_exe() in BROWSERS:
+                send({'press': True, 'ctrl': down(VK_CONTROL)})
                 reported = True
         elif was_down and not now_down and reported:
             send({'release': True})
