@@ -31,7 +31,7 @@ Remembers Facebook and Instagram videos you've seen, so you can get back to them
 
 Moves tabs to the end of the tab strip: the far right, or the bottom with vertical tabs.
 
-- **Shift+click a tab:** that tab moves to the end. Brave gives extensions no "tab clicked" event, so the extension watches for the selection a Shift+click makes (the tabs from the current one to the clicked one, with the clicked tab active) and moves the clicked tab. Selecting several tabs with Shift+click no longer works while this is on; Ctrl+click still does.
+- **Shift+click a tab:** that tab moves to the end. Brave gives extensions no "tab clicked" event, so the extension watches for what a Shift+click leaves behind: several tabs still selected after the mouse button is released, with the clicked one active. It then moves the clicked tab and deselects the rest. Shift+click on the tab you are already on does nothing (Brave reports no change for it); use Alt+Shift+End for that. Selecting several tabs at once (Shift or Ctrl+click) no longer works while this is on.
 - **Alt+Shift+End:** moves the current tab to the end. Change the keys in `brave://extensions/shortcuts`.
 - **Shift+click a link:** opens it in a new tab at the end instead of a new window (set `OPEN_IN_FOREGROUND = false` in `background.js` to open it in the background).
 

@@ -31,27 +31,57 @@ async function retry(fn) {
   }
 }
 
+const isDragLock = (e) => /cannot be edited|dragging/i.test(e?.message);
+
+// Resolves once no mouse button is held on the tab strip: until then the
+// browser refuses tab edits, so a no-op move tells us when the click is over.
+async function mouseReleased(tab) {
+  for (let i = 0; i < 100; i++) {
+    try {
+      await chrome.tabs.move(tab.id, { index: tab.index });
+      return true;
+    } catch (e) {
+      if (!isDragLock(e)) return true;
+      await sleep(50);
+    }
+  }
+  return false;
+}
+
+// Deselect every other selected tab, so nothing is carried along.
+async function deselectOthers(tab) {
+  const selected = await chrome.tabs.query({ windowId: tab.windowId, highlighted: true });
+  for (const t of selected) {
+    if (t.id !== tab.id) await retry(() => chrome.tabs.update(t.id, { highlighted: false }));
+  }
+}
+
 async function moveToEnd(tab) {
-  if (!tab || tab.pinned) return; // pinned tabs stay in the pinned area
-  const moved = await retry(() => chrome.tabs.move(tab.id, { index: -1 }));
-  const t = Array.isArray(moved) ? moved[0] : moved;
-  // Leave only this tab selected.
-  await retry(() => chrome.tabs.highlight({ windowId: t.windowId, tabs: [t.index] }));
+  if (!tab) return;
+  await deselectOthers(tab);
+  if (tab.pinned) return; // pinned tabs stay in the pinned area
+  await retry(() => chrome.tabs.move(tab.id, { index: -1 }));
 }
 
 // Brave/Chrome have no "tab clicked" event for extensions. Shift+click on a tab
-// selects the range from the current tab to the clicked one and makes the
-// clicked tab active, so: several neighbouring tabs selected with the active
-// one at the edge of the range = a Shift+click on that tab.
+// selects several tabs and makes the clicked one active, and they stay selected
+// after the mouse button is released. A plain click can also select two tabs
+// while the button is down (Brave's vertical tabs do this), but only one is
+// left once it is released. So: wait for the release, then check.
+let busy = false;
 chrome.tabs.onHighlighted.addListener(async ({ windowId, tabIds }) => {
-  if (tabIds.length < 2) return;
-  const tabs = await chrome.tabs.query({ windowId });
-  const sel = tabs.filter((t) => t.highlighted).map((t) => t.index).sort((a, b) => a - b);
-  const contiguous = sel.every((v, i) => i === 0 || v === sel[i - 1] + 1);
-  const active = tabs.find((t) => t.active);
-  if (!contiguous || !active) return;
-  if (active.index !== sel[0] && active.index !== sel[sel.length - 1]) return;
-  moveToEnd(active);
+  if (tabIds.length < 2 || busy) return;
+  busy = true;
+  try {
+    const [first] = await chrome.tabs.query({ windowId, active: true });
+    if (!first || !(await mouseReleased(first))) return;
+    await sleep(250); // the selection settles ~60 ms after the release
+    const selected = await chrome.tabs.query({ windowId, highlighted: true });
+    const active = selected.find((t) => t.active);
+    if (selected.length >= 2 && active) await moveToEnd(active);
+  } finally {
+    busy = false;
+  }
 });
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
