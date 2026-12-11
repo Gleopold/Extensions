@@ -27,4 +27,19 @@
     },
     true // capture phase: run before the page's own click handlers
   );
+
+  // Tell the background while Shift is held (repeating, as a heartbeat), so it
+  // can notice a Shift+click on the tab that is already active: Brave reports
+  // nothing for that click.
+  let lastSent = 0;
+  function shift(down) {
+    const now = Date.now();
+    if (down && now - lastSent < 300) return;
+    lastSent = down ? now : 0;
+    try {
+      chrome.runtime.sendMessage({ type: "shift", down });
+    } catch {} // extension reloaded: this old content script is orphaned
+  }
+  window.addEventListener("keydown", (e) => e.key === "Shift" && shift(true), true);
+  window.addEventListener("keyup", (e) => e.key === "Shift" && shift(false), true);
 })();

@@ -6,6 +6,7 @@
 const OPEN_IN_FOREGROUND = true; // for links: switch to the new tab
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.type === "shift" && sender.tab) return shiftMessage(msg.down, sender.tab.windowId);
   if (msg?.type !== "openAtEnd" || !msg.url || !sender.tab) return;
   chrome.tabs.create({
     url: msg.url,
@@ -64,25 +65,58 @@ async function moveToEnd(tab) {
 }
 
 // Brave/Chrome have no "tab clicked" event for extensions. Shift+click on a tab
-// selects several tabs and makes the clicked one active, and they stay selected
-// after the mouse button is released. A plain click can also select two tabs
-// while the button is down (Brave's vertical tabs do this), but only one is
-// left once it is released. So: wait for the release, then check.
+// selects several tabs and makes the clicked one active. A plain click in
+// Brave's vertical tabs can also select two tabs for a moment, so act only
+// while the page reports Shift held (see shiftMessage below).
 let busy = false;
 chrome.tabs.onHighlighted.addListener(async ({ windowId, tabIds }) => {
-  if (tabIds.length < 2 || busy) return;
+  if (tabIds.length < 2 || busy || Date.now() >= shiftUntil) return;
   busy = true;
   try {
-    const [first] = await chrome.tabs.query({ windowId, active: true });
-    if (!first || !(await mouseReleased(first))) return;
-    await sleep(250); // the selection settles ~60 ms after the release
-    const selected = await chrome.tabs.query({ windowId, highlighted: true });
-    const active = selected.find((t) => t.active);
-    if (selected.length >= 2 && active) await moveToEnd(active);
+    const [clicked] = await chrome.tabs.query({ windowId, active: true });
+    if (clicked && (await mouseReleased(clicked))) await moveToEnd(clicked);
   } finally {
     busy = false;
   }
 });
+
+// Shift+click on the tab that is already active changes nothing Brave tells
+// extensions about. But while any tab is pressed, tab edits are refused. So
+// while the page reports Shift held, poll with a no-op move: refused, with the
+// same tab still active after the release = Shift+click on that tab.
+let shiftUntil = 0; // Shift counts as held until then (heartbeat from content.js)
+let watching = false;
+
+function shiftMessage(down, windowId) {
+  shiftUntil = down ? Date.now() + 1000 : 0;
+  if (down && !watching) watchShift(windowId);
+}
+
+async function watchShift(windowId) {
+  watching = true;
+  try {
+    while (Date.now() < shiftUntil) {
+      const [active] = await chrome.tabs.query({ windowId, active: true });
+      if (!active) return;
+      let pressed = false;
+      try {
+        await chrome.tabs.move(active.id, { index: active.index });
+      } catch (e) {
+        pressed = isDragLock(e);
+      }
+      if (pressed) {
+        await mouseReleased(active);
+        await sleep(250); // let the selection settle
+        const [now] = await chrome.tabs.query({ windowId, active: true });
+        // Another tab became active: the onHighlighted path handles that one.
+        if (!busy && now?.id === active.id) await moveToEnd(now);
+      }
+      await sleep(30);
+    }
+  } finally {
+    watching = false;
+  }
+}
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command !== "move-tab-to-end") return;
